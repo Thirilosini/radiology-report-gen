@@ -1,6 +1,14 @@
+import os
 import streamlit as st
 from ingestion.scan_loader import load_scan_image
 from vision.report_generator import generate_radiology_report
+
+if not os.environ.get("GEMINI_API_KEY"):
+    try:
+        if "GEMINI_API_KEY" in st.secrets:
+            os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        pass
 
 st.set_page_config(page_title="Radiologist Report Generator", layout="wide")
 
