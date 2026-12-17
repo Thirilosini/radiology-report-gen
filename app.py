@@ -329,3 +329,5 @@ else:
                     if save_to_history:
                         get_history_store().save_case(filename=uploaded_file.name, modality=metadata.get("modality", "Unknown"), clinical_history=clinical_history, ml_summary=ml_summary, report_text=draft_out)
                 st.rerun()
+
+st.markdown('<style>.stTextArea textarea, .stTextInput input { background-color: #0B132B !important; color: #F8FAFC !important; border: 1px solid rgba(148, 163, 184, 0.35) !important; }[data-testid="stFileUploaderDropzone"] { background-color: #0B132B !important; color: #E2E8F0 !important; border: 1px dashed rgba(56, 189, 248, 0.45) !important; }[data-testid="stAlert"] { background-color: rgba(15, 23, 42, 0.88) !important; color: #E2E8F0 !important; border: 1px solid rgba(56, 189, 248, 0.28) !important; }button[kind="secondary"] { background-color: #111C3A !important; color: #F8FAFC !important; border: 1px solid rgba(148, 163, 184, 0.35) !important; }</style>', unsafe_allow_html=True)
