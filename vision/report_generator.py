@@ -48,14 +48,13 @@ def generate_radiology_report(
     )
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=[
             types.Part.from_bytes(data=png_bytes, mime_type="image/png"),
             prompt,
         ],
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,
-            temperature=0.2,
         ),
     )
 
