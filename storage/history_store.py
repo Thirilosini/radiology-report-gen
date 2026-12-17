@@ -29,9 +29,24 @@ class CaseHistoryStore:
             )
             conn.commit()
 
+    @staticmethod
+    def _sanitize_ml_summary(ml_summary: dict | None) -> dict:
+        if not ml_summary:
+            return {}
+        sanitized = {}
+        for k, v in ml_summary.items():
+            if k == "gradcam_overlay":
+                continue
+            try:
+                json.dumps(v)
+                sanitized[k] = v
+            except TypeError:
+                sanitized[k] = str(v)
+        return sanitized
+
     def save_case(self, filename: str, modality: str, clinical_history: str, ml_summary: dict | None, report_text: str):
         now_iso = datetime.now(timezone.utc).isoformat()
-        ml_json = json.dumps(ml_summary or {})
+        ml_json = json.dumps(self._sanitize_ml_summary(ml_summary))
         with self._connect() as conn:
             conn.execute(
                 """
