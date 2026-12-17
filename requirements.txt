@@ -3,3 +3,6 @@ google-genai
 pillow
 numpy
 pydicom
+torch
+torchvision
+fpdf2
