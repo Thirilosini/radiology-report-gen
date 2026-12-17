@@ -1,31 +1,39 @@
-# Radiologist Report Generator (X-Ray, CT & MRI)
+# Radiologist Report Generator
 
-A Streamlit web application that assists in generating preliminary, structured draft radiology reports from uploaded medical scans using Google Gemini (`google-genai`).
+An AI-assisted medical imaging drafting workspace built with **Streamlit**, **PyTorch (ResNet18 + Grad-CAM)**, and **Google Gemini** (`google-genai`). Users can upload medical scans (`.dcm`, `.png`, `.jpg`, `.jpeg`), inspect scan metadata and spatial attention overlays, draft structured radiology reports with clinician review in mind, log cases in SQLite, and export reports as Markdown or PDF.
 
-> **Disclaimer:** This tool is a preliminary drafting aid built for educational and clinician-reviewed use only. It does **not** provide a standalone medical diagnosis and should not replace evaluation by a qualified radiologist or physician.
+> **Educational & Drafting Disclaimer:** This application is intended strictly for educational exploration, software engineering demonstration, and preliminary report drafting support. It is **not** a cleared or validated medical device and must not be used for standalone diagnosis. Every AI-generated draft and model score must be reviewed and verified by a qualified clinician before any clinical use.
 
-## Features
+---
 
-- **Multi-format Scan Upload:** Supports `.dcm` (DICOM), `.png`, `.jpg`, and `.jpeg` files.
-- **Scan Preview & Metadata:** Displays the uploaded scan alongside extracted metadata (`filename`, `modality`, `slices`, `width`, `height`).
-- **Clinical Context Input:** Optional sidebar field to add clinical history or indication (e.g., *Persistent cough, rule out consolidation*).
-- **AI-Generated Draft Reports:** Uses the Gemini API to generate structured draft reports tailored to the uploaded image and clinical notes.
-- **Review, Edit & Export:** Edit the generated draft directly in the browser and download it as a Markdown (`.md`) file.
+## Key Features
 
-## Tech Stack
+- **Scan & DICOM Ingestion (`ingestion/scan_loader.py`):** Loads `.dcm`, `.png`, `.jpg`, and `.jpeg` scans, supports multi-slice navigation, and displays scan metadata.
+- **Vision & Explainability (`models/classifier_gradcam.py`):** Runs a PyTorch ResNet18 classifier and generates Grad-CAM spatial activation overlays to highlight regions of focus.
+- **Structured Draft Reporting (`vision/report_generator.py` & `vision/report_validator.py`):** Uses Gemini to draft structured sections (Technique/View, Clinical Indication, Observations, Preliminary Impression) that can be edited directly in the UI alongside basic consistency checks.
+- **Case History Log (`storage/history_store.py`):** Persists logged cases in a local SQLite database (`cases_history.db`) for browsing in the **History** tab.
+- **Markdown & PDF Export (`export/report_exporter.py`):** Exports reviewed drafts as downloadable `.md` and `.pdf` files.
+- **Multi-View Navigation & Dark Clinical UI (`app.py`):** Includes **Home**, **About**, **How It Works**, and **Disclaimer** views in a 3-column workspace.
 
-- **Frontend / App Framework:** [Streamlit](https://streamlit.io/)
-- **AI Model SDK:** [Google GenAI (`google-genai`)](https://pypi.org/project/google-genai/)
-- **Image & DICOM Processing:** `pydicom`, `Pillow`, `NumPy`
+---
 
 ## Project Structure
 
 ```text
 radiology_report_gen/
-├── app.py                      # Main Streamlit UI and session logic
+├── app.py
 ├── ingestion/
-│   └── scan_loader.py          # DICOM and image loading + metadata extraction
+│   └── scan_loader.py
+├── models/
+│   └── classifier_gradcam.py
 ├── vision/
-│   └── report_generator.py     # Gemini API integration and prompt handling
-├── requirements.txt            # Python dependencies
-└── .gitignore                  # Excludes .venv, cache, and local secrets
+│   ├── report_generator.py
+│   └── report_validator.py
+├── storage/
+│   └── history_store.py
+├── export/
+│   └── report_exporter.py
+├── .streamlit/
+│   └── config.toml
+├── requirements.txt
+└── README.md
