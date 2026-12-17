@@ -7,10 +7,7 @@ def _clean_latin1(text: str) -> str:
 
 def _write_block(pdf: FPDF, text: str, h: float = 5.0) -> None:
     pdf.set_x(pdf.l_margin)
-    cleaned = _clean_latin1(text).replace("
-", "
-").replace("", "
-")
+    cleaned = _clean_latin1(text).replace(chr(13) + chr(10), chr(10)).replace(chr(13), chr(10))
     if not cleaned.strip():
         return
     pdf.multi_cell(pdf.epw, h, cleaned)
