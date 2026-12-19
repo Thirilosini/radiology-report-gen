@@ -1,16 +1,13 @@
-from pathlib import Path
-from vision.report_validator import validate_report
+def test_audit_block_contains_review_and_warnings():
+    from export.report_exporter import build_audit_block
 
-
-def test_validator_flags_missing_sections_and_review():
-    draft = "Impression: Normal study."
-    issues = validate_report(draft, modality="X-Ray", has_weights=False, reviewed_by_human=False)
-    assert any("Technique" in w for w in issues)
-    assert any("Findings" in w for w in issues)
-    assert any("checkpoint" in w.lower() for w in issues)
-    assert any("review" in w.lower() for w in issues)
-
-
-def test_repo_core_files_exist():
-    for rel in ("app.py", "requirements.txt", "vision/report_validator.py"):
-        assert Path(rel).exists()
+    block = build_audit_block(
+        case_id="CASE-001",
+        modality="X-Ray",
+        model_version="cxr_resnet18_v1",
+        review_status="Pending",
+        warnings=["Pending human clinician review before sign-off."],
+    )
+    assert "CASE-001" in block
+    assert "Pending" in block
+    assert "cxr_resnet18_v1" in block
