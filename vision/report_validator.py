@@ -28,3 +28,17 @@ def validate_report(
         warnings.append("Pending human clinician review before sign-off.")
 
     return warnings
+
+
+def validate_draft_report(
+    report_text: str,
+    modality: str = "X-Ray",
+    has_weights: bool = False,
+    reviewed_by_human: bool = False,
+) -> list[str]:
+    return validate_report(
+        report_text=report_text,
+        modality=modality,
+        has_weights=has_weights,
+        reviewed_by_human=reviewed_by_human,
+    )
