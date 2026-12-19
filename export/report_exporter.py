@@ -111,7 +111,9 @@ def build_report_pdf_bytes(
         pdf.set_x(pdf.l_margin)
         pdf.multi_cell(w=0, h=5.5, text=line or " ")
 
-    out = pdf.output(dest="S")
-    if isinstance(out, (bytes, bytearray)):
-        return bytes(out)
-    return out.encode("latin-1")
+    raw = pdf.output()
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw)
+    if isinstance(raw, str):
+        return raw.encode("latin-1")
+    return bytes(raw)
