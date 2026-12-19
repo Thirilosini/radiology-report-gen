@@ -1,1 +1,30 @@
 REQUIRED_SECTIONS = ("Technique", "Findings", "Impression")
+
+
+def validate_report(
+    report_text: str,
+    modality: str,
+    has_weights: bool,
+    reviewed_by_human: bool = False,
+) -> list[str]:
+    warnings: list[str] = []
+    lower = (report_text or "").lower()
+
+    for section in REQUIRED_SECTIONS:
+        if section.lower() not in lower:
+            warnings.append(f"Missing required section: {section}")
+
+    if (modality or "").upper() in {"CT", "MRI"}:
+        warnings.append(
+            f"{modality.upper()} classifier/segmentation checkpoint not validated; treat as preview only."
+        )
+
+    if not has_weights:
+        warnings.append(
+            "Running without custom trained checkpoint weights; scores are uncalibrated."
+        )
+
+    if not reviewed_by_human:
+        warnings.append("Pending human clinician review before sign-off.")
+
+    return warnings
