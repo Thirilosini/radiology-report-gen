@@ -3,8 +3,8 @@ REQUIRED_SECTIONS = ("Technique", "Findings", "Impression")
 
 def validate_report(
     report_text: str,
-    modality: str,
-    has_weights: bool,
+    modality: str = "X-Ray",
+    has_weights: bool = False,
     reviewed_by_human: bool = False,
 ) -> list[str]:
     warnings: list[str] = []
@@ -30,15 +30,24 @@ def validate_report(
     return warnings
 
 
+
 def validate_draft_report(
     report_text: str,
     modality: str = "X-Ray",
     has_weights: bool = False,
     reviewed_by_human: bool = False,
+    ml_summary: object = None,
+    clinical_history: str = "",
+    **kwargs,
 ) -> list[str]:
-    return validate_report(
+    warnings = validate_report(
         report_text=report_text,
         modality=modality,
         has_weights=has_weights,
         reviewed_by_human=reviewed_by_human,
     )
+    if not (clinical_history or "").strip():
+        warnings.append("Missing clinical history context.")
+    if isinstance(ml_summary, dict) and ml_summary.get("error"):
+        warnings.append(f"ML summary warning: {ml_summary['error']}")
+    return warnings
