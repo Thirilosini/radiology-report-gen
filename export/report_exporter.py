@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import json
+import textwrap
 from fpdf import FPDF
 
 
@@ -31,6 +33,26 @@ def build_audit_block(
     return "\n".join(lines)
 
 
+def _safe_latin1(text: str) -> str:
+    return (text or "").encode("latin-1", errors="replace").decode("latin-1")
+
+
+def _wrap_for_pdf(text: str, width: int = 85) -> list[str]:
+    wrapped: list[str] = []
+    for raw_line in _safe_latin1(text).splitlines() or [""]:
+        if not raw_line.strip():
+            wrapped.append("")
+            continue
+        chunks = textwrap.wrap(
+            raw_line,
+            width=width,
+            break_long_words=True,
+            break_on_hyphens=True,
+        )
+        wrapped.extend(chunks or [""])
+    return wrapped
+
+
 def build_report_pdf_bytes(
     report_text: str = "",
     case_id: str = "DRAFT",
@@ -42,33 +64,52 @@ def build_report_pdf_bytes(
     warnings: list[str] | None = None,
     **kwargs,
 ) -> bytes:
+    metadata = kwargs.get("metadata") if isinstance(kwargs.get("metadata"), dict) else {}
+    clinical_history = kwargs.get("clinical_history", "")
+    ml_summary = kwargs.get("ml_summary")
     text_body = report_text or kwargs.get("draft_text") or kwargs.get("report") or ""
-    resolved_warnings = warnings if warnings is not None else kwargs.get("validation_warnings")
-    extra_audit = kwargs.get("audit_block", "")
+    resolved_warnings = (
+        warnings if warnings is not None else kwargs.get("validation_warnings")
+    )
 
-    pdf = FPDF()
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_margins(left=15, top=15, right=15)
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
-    pdf.set_font("Helvetica", size=11)
+    if pdf.epw < 20:
+        pdf.set_margins(left=15, top=15, right=15)
+    pdf.set_font("Helvetica", size=10)
+
+    resolved_case_id = str(metadata.get("case_id") or kwargs.get("filename") or case_id)
+    resolved_modality = str(metadata.get("modality") or modality)
+    resolved_model = str(metadata.get("model_version") or model_version)
 
     audit_text = build_audit_block(
-        case_id=kwargs.get("filename") or case_id,
-        modality=modality,
-        model_version=model_version,
+        case_id=resolved_case_id,
+        modality=resolved_modality,
+        model_version=resolved_model,
         review_status=review_status,
         reviewed_by=reviewed_by,
         reviewed_at=reviewed_at,
         warnings=resolved_warnings,
     )
-    parts = [audit_text]
-    if extra_audit:
-        parts.append(str(extra_audit))
-    parts.append(str(text_body))
-    full_text = "\n\n".join(parts)
 
-    for line in full_text.splitlines():
-        safe_line = line.encode("latin-1", errors="replace").decode("latin-1")
-        pdf.multi_cell(0, 6, safe_line)
+    sections = [audit_text]
+    if clinical_history:
+        sections.append(f"Clinical History:\n{clinical_history}")
+    if ml_summary is not None:
+        ml_str = (
+            json.dumps(ml_summary, default=str, indent=2)
+            if isinstance(ml_summary, (dict, list, tuple, set))
+            else str(ml_summary)
+        )
+        sections.append(f"ML Summary:\n{ml_str}")
+    sections.append(f"Report:\n{text_body}")
+
+    full_text = "\n\n".join(sections)
+    for line in _wrap_for_pdf(full_text, width=85):
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(w=0, h=5.5, text=line or " ")
 
     out = pdf.output(dest="S")
     if isinstance(out, (bytes, bytearray)):
