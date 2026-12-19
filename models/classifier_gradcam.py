@@ -13,25 +13,63 @@ DEFAULT_LABELS = [
 ]
 
 
+def unpack_checkpoint(checkpoint: object) -> tuple[dict, list[str] | None]:
+    """Read both the current and legacy checkpoint formats."""
+    if not isinstance(checkpoint, dict):
+        raise ValueError("Checkpoint must be a dictionary containing model weights.")
+
+    state_dict = checkpoint.get("model_state_dict")
+    if state_dict is None:
+        state_dict = checkpoint.get("state_dict")
+    if state_dict is None:
+        # Also allow a raw state_dict saved directly by torch.save(model.state_dict()).
+        if checkpoint and all(torch.is_tensor(value) for value in checkpoint.values()):
+            state_dict = checkpoint
+        else:
+            raise ValueError(
+                "Checkpoint has no 'model_state_dict' or 'state_dict' entry."
+            )
+
+    labels = checkpoint.get("classes")
+    if labels is not None:
+        labels = [str(label) for label in labels]
+    return state_dict, labels
+
+
 class CxRGradCamAnalyzer:
     def __init__(self, weights_path: str = "weights/cxr_resnet18.pt", labels: list[str] | None = None):
         self.device = torch.device("cpu")
-        self.labels = labels or DEFAULT_LABELS
         self.weights_path = Path(weights_path)
-        self.has_custom_weights = self.weights_path.exists()
+        self.has_custom_weights = self.weights_path.is_file()
+        self.is_ready = False
 
-        self.model = models.resnet18(
-            weights=models.ResNet18_Weights.DEFAULT if not self.has_custom_weights else None
-        )
-        in_features = self.model.fc.in_features
-        self.model.fc = nn.Linear(in_features, len(self.labels))
-
+        checkpoint = None
         if self.has_custom_weights:
-            state = torch.load(self.weights_path, map_location=self.device)
-            if isinstance(state, dict) and "model_state_dict" in state:
-                self.model.load_state_dict(state["model_state_dict"])
-            else:
-                self.model.load_state_dict(state)
+            try:
+                checkpoint = torch.load(self.weights_path, map_location=self.device)
+                state_dict, checkpoint_labels = unpack_checkpoint(checkpoint)
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Could not read classifier checkpoint at {self.weights_path}: {exc}"
+                ) from exc
+            self.labels = labels or checkpoint_labels or DEFAULT_LABELS
+        else:
+            self.labels = labels or DEFAULT_LABELS
+
+        # Do not use ImageNet weights with a newly randomized medical-classification head.
+        # Inference remains disabled until a compatible, trained checkpoint is available.
+        self.model = models.resnet18(weights=None)
+        self.model.fc = nn.Linear(self.model.fc.in_features, len(self.labels))
+
+        if checkpoint is not None:
+            try:
+                self.model.load_state_dict(state_dict, strict=True)
+            except RuntimeError as exc:
+                raise RuntimeError(
+                    "Classifier checkpoint architecture or class count does not match "
+                    f"the configured model: {exc}"
+                ) from exc
+            self.is_ready = True
 
         self.model.to(self.device)
         self.model.eval()
@@ -55,6 +93,13 @@ class CxRGradCamAnalyzer:
         self._gradients = grad_output[0].detach()
 
     def analyze(self, image: Image.Image) -> dict:
+        if not self.is_ready:
+            raise RuntimeError(
+                "No trained chest X-ray checkpoint is available. Train the model and "
+                "place the compatible checkpoint at weights/cxr_resnet18.pt before "
+                "running classification. No medical prediction was generated."
+            )
+
         rgb_img = image.convert("RGB")
         input_tensor = self.preprocess(rgb_img).unsqueeze(0).to(self.device)
         input_tensor.requires_grad_(True)
