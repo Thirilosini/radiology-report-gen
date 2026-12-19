@@ -240,19 +240,22 @@ else:
         with st.container(border=True):
             st.markdown("<div class='sec-title'>AI Analysis (Optional)</div>", unsafe_allow_html=True)
             if uploaded_file and active_image is not None and run_ml:
-                ml_summary = get_analyzer().analyze(active_image)
-                top_lbl = ml_summary.get("top_label", "Unknown")
-                top_conf = float(ml_summary.get("top_confidence", 0.0))
-                overlay_img = ml_summary.get("gradcam_overlay")
-                has_weights = bool(ml_summary.get("using_custom_weights", False))
-                a1, a2 = st.columns([1, 2])
-                with a1:
-                    st.image(overlay_img, caption="Grad-CAM Overlay", use_container_width=True)
-                with a2:
-                    st.markdown(f"**{top_lbl}**")
-                    st.progress(top_conf, text=f"Confidence: {top_conf:.1%}")
-                    if not has_weights:
-                        st.caption("Uncalibrated weights (weights/cxr_resnet18.pt not found).")
+                try:
+                    ml_summary = get_analyzer().analyze(active_image)
+                except (RuntimeError, ValueError, OSError) as exc:
+                    ml_summary = None
+                    st.warning(f"Classifier unavailable: {exc}")
+                if ml_summary is not None:
+                    top_lbl = ml_summary.get("top_label", "Unknown")
+                    top_conf = float(ml_summary.get("top_confidence", 0.0))
+                    overlay_img = ml_summary.get("gradcam_overlay")
+                    a1, a2 = st.columns([1, 2])
+                    with a1:
+                        st.image(overlay_img, caption="Grad-CAM Overlay", use_container_width=True)
+                    with a2:
+                        st.markdown(f"**{top_lbl}**")
+                        st.progress(top_conf, text=f"Model score: {top_conf:.1%}")
+                        st.caption("Research prototype output only; not a diagnosis.")
             elif uploaded_file and not run_ml:
                 st.caption("Classifier + Grad-CAM is unchecked.")
             else:
