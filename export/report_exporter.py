@@ -32,7 +32,7 @@ def build_audit_block(
 
 
 def build_report_pdf_bytes(
-    report_text: str,
+    report_text: str = "",
     case_id: str = "DRAFT",
     modality: str = "X-Ray",
     model_version: str = "uncalibrated-baseline",
@@ -40,22 +40,31 @@ def build_report_pdf_bytes(
     reviewed_by: str = "",
     reviewed_at: str = "",
     warnings: list[str] | None = None,
+    **kwargs,
 ) -> bytes:
+    text_body = report_text or kwargs.get("draft_text") or kwargs.get("report") or ""
+    resolved_warnings = warnings if warnings is not None else kwargs.get("validation_warnings")
+    extra_audit = kwargs.get("audit_block", "")
+
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
     pdf.set_font("Helvetica", size=11)
 
     audit_text = build_audit_block(
-        case_id=case_id,
+        case_id=kwargs.get("filename") or case_id,
         modality=modality,
         model_version=model_version,
         review_status=review_status,
         reviewed_by=reviewed_by,
         reviewed_at=reviewed_at,
-        warnings=warnings,
+        warnings=resolved_warnings,
     )
-    full_text = f"{audit_text}\n\n{report_text or ''}"
+    parts = [audit_text]
+    if extra_audit:
+        parts.append(str(extra_audit))
+    parts.append(str(text_body))
+    full_text = "\n\n".join(parts)
 
     for line in full_text.splitlines():
         safe_line = line.encode("latin-1", errors="replace").decode("latin-1")
