@@ -96,8 +96,8 @@ class CaseHistoryStore:
         created_at = datetime.now(timezone.utc).isoformat()
         resolved_scan = scan_name if scan_name is not None else filename
         ml_text = (
-            json.dumps(ml_summary)
-            if isinstance(ml_summary, (dict, list))
+            json.dumps(ml_summary, default=str, ensure_ascii=False)
+            if isinstance(ml_summary, (dict, list, tuple, set))
             else str(ml_summary or "")
         )
         with self._connect() as conn:
