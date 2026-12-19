@@ -4,3 +4,4 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 cases_history.db
+cases_history.db
