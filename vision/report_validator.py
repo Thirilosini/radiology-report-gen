@@ -46,12 +46,16 @@ def validate_report(
 def validate_draft_report(
     report_text: str,
     modality: str = "X-Ray",
-    has_weights: bool = False,
+    has_weights: bool | None = None,
     reviewed_by_human: bool = False,
     ml_summary: object = None,
     clinical_history: str = "",
     **kwargs,
 ) -> list[str]:
+    if has_weights is None:
+        has_weights = bool(
+            isinstance(ml_summary, dict) and ml_summary.get("using_custom_weights", False)
+        )
     warnings = validate_report(
         report_text=report_text,
         modality=modality,
