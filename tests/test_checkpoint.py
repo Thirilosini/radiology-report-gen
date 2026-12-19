@@ -11,7 +11,8 @@ class CheckpointCompatibilityTests(unittest.TestCase):
         state, labels = unpack_checkpoint(
             {"state_dict": weights, "classes": ["normal", "finding"], "val_acc": 0.9}
         )
-        self.assertEqual(state, weights)
+        self.assertEqual(list(state), list(weights))
+        self.assertTrue(torch.equal(state["layer.weight"], weights["layer.weight"]))
         self.assertEqual(labels, ["normal", "finding"])
 
     def test_legacy_model_state_dict_format(self):
