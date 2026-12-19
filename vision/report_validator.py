@@ -21,8 +21,8 @@ def validate_report(
 
     for section, aliases in SECTION_ALIASES.items():
         found = any(
-            re.search(rf"(?im)^\\s*(?:#+\\s*)?{re.escape(alias)}\\s*:?\\s*$", lower)
-            or re.search(rf"(?im)^\\s*(?:#+\\s*)?{re.escape(alias)}\\s*:", lower)
+            re.search(rf"(?im)^\s*(?:#+\s*)?{re.escape(alias)}\s*:?\s*$", lower)
+            or re.search(rf"(?im)^\s*(?:#+\s*)?{re.escape(alias)}\s*:", lower)
             for alias in aliases
         )
         if not found:
